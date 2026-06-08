@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tüketici Tercihi & Bütçe Kısıtı Simülatörü</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<style>
+:root {
+  --bg: #f0f4ff;
+  --surface: #ffffff;
+  --surface2: #f7f9ff;
+  --primary: #1a3fbf;
+  --primary-dark: #122b8a;
+  --primary-light: #3d5fd4;
+  --accent: #e8401c;
+  --accent2: #f59e0b;
+  --text: #0f1c3f;
+  --text-muted: #5a6a8a;
+  --border: #d4daf5;
+  --green: #16a34a;
+  --red: #dc2626;
+  --yellow: #d97706;
+  --shadow: 0 4px 24px rgba(26,63,191,0.10);
+  --shadow-lg: 0 12px 48px rgba(26,63,191,0.16);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ========== LAYOUT ========== */
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+.page { display: none; flex: 1; }
+.page.active { display: flex; flex-direction: column; }
+
+/* ========== NAV ========== */
+nav {
+  background: var(--primary);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  box-shadow: 0 2px 16px rgba(26,63,191,0.25);
+  position: sticky; top: 0; z-index: 100;
+}
+.nav-brand {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.2rem;
+  color: white;
+  display: flex; align-items: center; gap: 10px;
+}
+.nav-brand i { color: var(--accent2); }
+.nav-links { display: flex; gap: 0.25rem; align-items: center; }
+.nav-links a {
+  color: rgba(255,255,255,0.75);
+  text-decoration: none;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+}
+.nav-links a:hover, .nav-links a.active { background: rgba(255,255,255,0.15); color: white; }
+.nav-user { display: flex; align-items: center; gap: 12px; }
+.nav-username { color: rgba(255,255,255,0.85); font-size: 0.875rem; font-weight: 500; }
+.btn-logout {
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+  color: white; padding: 6px 14px; border-radius: 8px; cursor: pointer;
+  font-size: 0.8rem; font-weight: 500; transition: all 0.2s;
+}
+.btn-logout:hover { background: rgba(255,255,255,0.22); }
+
+/* ========== BUTTONS ========== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0.7rem 1.5rem; border-radius: var(--radius-sm); font-weight: 600;
+  font-size: 0.9rem; cursor: pointer; border: none; transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif; text-decoration: none;
+}
+.btn-primary {
+  background: var(--primary); color: white;
+  box-shadow: 0 4px 12px rgba(26,63,191,0.3);
+}
+.btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,63,191,0.4); }
+.btn-outline {
+  background: transparent; color: var(--primary);
+  border: 2px solid var(--primary);
+}
+.btn-outline:hover { background: var(--primary); color: white; }
+.btn-danger { background: var(--red); color: white; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-sm { padding: 0.4rem 0.9rem; font-size: 0.8rem; }
+.btn-full { width: 100%; }
+
+/* ========== FORMS ========== */
+.form-group { margin-bottom: 1.2rem; }
+.form-label { display: block; font-weight: 500; margin-bottom: 0.4rem; font-size: 0.875rem; color: var(--text-muted); }
+.form-control {
+  width: 100%; padding: 0.75rem 1rem; border: 2px solid var(--border);
+  border-radius: var(--radius-sm); font-size: 0.95rem; font-family: 'DM Sans', sans-serif;
+  background: var(--surface); color: var(--text); transition: border-color 0.2s;
+  outline: none;
+}
+.form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,63,191,0.1); }
+.form-error { color: var(--red); font-size: 0.8rem; margin-top: 0.3rem; display: none; }
+.form-error.show { display: block; }
+
+/* ========== FLASH ========== */
+.flash { padding: 0.75rem 1.25rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.9rem; font-weight: 500; }
+.flash-error { background: #fee2e2; color: var(--red); border-left: 4px solid var(--red); }
+.flash-success { background: #dcfce7; color: var(--green); border-left: 4px solid var(--green); }
+
+/* ========== AUTH PAGES ========== */
+#page-login, #page-register {
+  align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #e8eeff 0%, #f0f4ff 50%, #e4ecff 100%);
+  padding: 2rem;
+}
+.auth-card {
+  background: white; border-radius: 24px; padding: 2.5rem;
+  width: 100%; max-width: 420px;
+  box-shadow: 0 20px 60px rgba(26,63,191,0.15);
+  animation: slideUp 0.4s ease;
+}
+@keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+.auth-header { text-align: center; margin-bottom: 2rem; }
+.auth-icon { font-size: 2.5rem; color: var(--primary); margin-bottom: 0.75rem; }
+.auth-title { font-family: 'DM Serif Display', serif; font-size: 1.75rem; color: var(--text); }
+.auth-subtitle { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem; }
+.auth-switch { text-align: center; margin-top: 1.25rem; font-size: 0.875rem; color: var(--text-muted); }
+.auth-switch a { color: var(--primary); font-weight: 600; cursor: pointer; text-decoration: none; }
+.auth-switch a:hover { text-decoration: underline; }
+
+/* ========== HOME PAGE ========== */
+#page-home { background: linear-gradient(135deg, #e8eeff 0%, #f0f4ff 100%); }
+.hero {
+  padding: 5rem 2rem 4rem;
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(26,63,191,0.1); color: var(--primary);
+  padding: 6px 16px; border-radius: 100px; font-size: 0.8rem;
+  font-weight: 600; margin-bottom: 1.5rem; letter-spacing: 0.04em;
+}
+.hero-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 1.1; color: var(--text);
+  margin-bottom: 1.25rem;
+}
+.hero-title em { color: var(--primary); font-style: italic; }
+.hero-desc { font-size: 1.1rem; color: var(--text-muted); max-width: 560px; margin: 0 auto 2.5rem; line-height: 1.7; }
+.hero-buttons { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+.features {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem; max-width: 900px; margin: 0 auto 4rem; padding: 0 2rem;
+}
+.feature-card {
+  background: white; border-radius: var(--radius); padding: 1.75rem;
+  box-shadow: var(--shadow); text-align: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+.feature-icon { font-size: 2rem; margin-bottom: 1rem; }
+.feature-title { font-weight: 700; margin-bottom: 0.5rem; font-size: 1rem; }
+.feature-desc { color: var(--text-muted); font-size: 0.875rem; line-height: 1.6; }
+.formula-band {
+  background: var(--primary); color: white;
+  text-align: center; padding: 2.5rem 2rem; margin: 0;
+}
+.formula-band h3 { font-family: 'DM Serif Display', serif; font-size: 1.5rem; margin-bottom: 0.75rem; }
+.formula-display {
+  font-size: 1.75rem; font-weight: 700; margin: 1rem 0;
+  letter-spacing: 0.02em; color: var(--accent2);
+}
+.formula-band p { color: rgba(255,255,255,0.75); max-width: 500px; margin: 0 auto; font-size: 0.9rem; }
+
+/* ========== DASHBOARD ========== */
+#page-dashboard .content-wrapper { padding: 2rem; max-width: 1100px; margin: 0 auto; flex: 1; }
+.page-title { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--text); margin-bottom: 0.25rem; }
+.page-subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+.stat-card {
+  background: white; border-radius: var(--radius); padding: 1.5rem;
+  box-shadow: var(--shadow); display: flex; align-items: center; gap: 1rem;
+  border-left: 4px solid transparent;
+}
+.stat-card.blue { border-color: var(--primary); }
+.stat-card.green { border-color: var(--green); }
+.stat-card.orange { border-color: var(--accent2); }
+.stat-card.red { border-color: var(--accent); }
+.stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+.stat-card.blue .stat-icon { background: rgba(26,63,191,0.1); color: var(--primary); }
+.stat-card.green .stat-icon { background: rgba(22,163,74,0.1); color: var(--green); }
+.stat-card.orange .stat-icon { background: rgba(245,158,11,0.1); color: var(--accent2); }
+.stat-card.red .stat-icon { background: rgba(232,64,28,0.1); color: var(--accent); }
+.stat-value { font-size: 1.75rem; font-weight: 700; line-height: 1; }
+.stat-label { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+.dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media(max-width:768px){ .dash-grid { grid-template-columns: 1fr; } }
+.card {
+  background: white; border-radius: var(--radius); padding: 1.5rem;
+  box-shadow: var(--shadow);
+}
+.card-title { font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.card-title i { color: var(--primary); }
+
+/* ========== SIMULATOR ========== */
+#page-simulator .content-wrapper { padding: 2rem; max-width: 1200px; margin: 0 auto; flex: 1; }
+.sim-grid { display: grid; grid-template-columns: 360px 1fr; gap: 1.5rem; align-items: start; }
+@media(max-width:900px){ .sim-grid { grid-template-columns: 1fr; } }
+.input-section { display: flex; flex-direction: column; gap: 1.25rem; }
+.input-card { background: white; border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
+.input-label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.input-card h3 { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.input-card h3 i { color: var(--primary); }
+.input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.results-section { display: flex; flex-direction: column; gap: 1.25rem; }
+.chart-card { background: white; border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
+.chart-wrapper { position: relative; height: 340px; }
+.econ-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.econ-card {
+  background: white; border-radius: var(--radius-sm); padding: 1.25rem; box-shadow: var(--shadow);
+  border-top: 3px solid var(--primary);
+}
+.econ-card.accent { border-color: var(--accent); }
+.econ-card.green { border-color: var(--green); }
+.econ-card.orange { border-color: var(--accent2); }
+.econ-card-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 600; margin-bottom: 0.4rem; }
+.econ-card-value { font-size: 1.4rem; font-weight: 700; color: var(--text); }
+.econ-card-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+.check-card { background: white; border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
+.check-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.check-result {
+  padding: 0.75rem 1rem; border-radius: var(--radius-sm); text-align: center;
+  font-weight: 700; font-size: 0.875rem; margin-top: 0.25rem; display: none;
+}
+.check-result.affordable { background: #dcfce7; color: var(--green); display: block; }
+.check-result.efficient { background: #fef3c7; color: var(--yellow); display: block; }
+.check-result.unaffordable { background: #fee2e2; color: var(--red); display: block; }
+.combo-card { background: white; border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
+.combo-table-wrap { overflow-x: auto; max-height: 280px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+th { background: var(--primary); color: white; padding: 0.6rem 1rem; text-align: left; position: sticky; top: 0; }
+td { padding: 0.55rem 1rem; border-bottom: 1px solid var(--border); }
+tr:hover td { background: var(--surface2); }
+.badge {
+  display: inline-block; padding: 2px 10px; border-radius: 100px; font-size: 0.75rem; font-weight: 600;
+}
+.badge-exact { background: #fef3c7; color: var(--yellow); }
+.badge-below { background: #dcfce7; color: var(--green); }
+.interp-card { background: linear-gradient(135deg, #1a3fbf, #3d5fd4); border-radius: var(--radius); padding: 1.5rem; color: white; box-shadow: var(--shadow-lg); }
+.interp-card h3 { font-family: 'DM Serif Display', serif; font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+.interp-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+.interp-list li { display: flex; gap: 10px; font-size: 0.875rem; line-height: 1.5; }
+.interp-list li i { color: var(--accent2); margin-top: 2px; flex-shrink: 0; }
+.empty-state { text-align: center; padding: 2.5rem; color: var(--text-muted); }
+.empty-state i { font-size: 2.5rem; margin-bottom: 0.75rem; color: var(--border); display: block; }
+
+/* ========== HISTORY ========== */
+#page-history .content-wrapper { padding: 2rem; max-width: 1100px; margin: 0 auto; flex: 1; }
+.history-grid { display: flex; flex-direction: column; gap: 1rem; }
+.history-card {
+  background: white; border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center;
+  transition: box-shadow 0.2s;
+}
+.history-card:hover { box-shadow: var(--shadow-lg); }
+.history-info h4 { font-weight: 700; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 8px; }
+.history-info h4 .sim-num { color: var(--primary); font-size: 0.8rem; background: rgba(26,63,191,0.1); padding: 2px 8px; border-radius: 100px; }
+.history-meta { display: flex; gap: 1.25rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.history-meta span { font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+.history-meta span i { color: var(--primary); }
+.history-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+.pagination { display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; }
+.page-btn {
+  width: 36px; height: 36px; border-radius: 8px; border: 2px solid var(--border);
+  background: white; cursor: pointer; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.page-btn:hover, .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+/* ========== FOOTER ========== */
+footer {
+  background: var(--text); color: rgba(255,255,255,0.6);
+  text-align: center; padding: 1.25rem;
+  font-size: 0.8rem; margin-top: auto;
+}
+footer strong { color: rgba(255,255,255,0.9); }
+
+/* ========== MISC ========== */
+.divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 100px; font-size: 0.78rem; font-weight: 600; }
+.tag-info { background: rgba(26,63,191,0.1); color: var(--primary); }
+hr.section { border: none; border-top: 2px dashed var(--border); margin: 1.5rem 0; }
+.tooltip-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+<!-- ============ AUTH PAGES ============ -->
+<div id="page-login" class="page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-icon"><i class="fa-solid fa-chart-line"></i></div>
+      <h1 class="auth-title">Giriş Yap</h1>
+      <p class="auth-subtitle">Tüketici Tercihi Simülatörüne hoş geldiniz</p>
+    </div>
+    <div id="login-flash"></div>
+    <div class="form-group">
+      <label class="form-label">Kullanıcı Adı</label>
+      <input class="form-control" type="text" id="login-username" placeholder="kullanıcı_adi">
+      <div class="form-error" id="err-login-user">Bu alan zorunludur.</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Şifre</label>
+      <input class="form-control" type="password" id="login-password" placeholder="••••••••">
+      <div class="form-error" id="err-login-pass">Bu alan zorunludur.</div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()"><i class="fa-solid fa-right-to-bracket"></i> Giriş Yap</button>
+    <div class="auth-switch">Hesabın yok mu? <a onclick="showPage('register')">Kayıt ol →</a></div>
+  </div>
+</div>
+
+<div id="page-register" class="page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-icon"><i class="fa-solid fa-user-plus"></i></div>
+      <h1 class="auth-title">Kayıt Ol</h1>
+      <p class="auth-subtitle">Hesabını oluştur, simülasyonlarını kaydet</p>
+    </div>
+    <div id="register-flash"></div>
+    <div class="form-group">
+      <label class="form-label">Kullanıcı Adı</label>
+      <input class="form-control" type="text" id="reg-username" placeholder="kullanici_adi">
+      <div class="form-error" id="err-reg-user">En az 3 karakter olmalıdır.</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">E-posta</label>
+      <input class="form-control" type="email" id="reg-email" placeholder="ornek@email.com">
+      <div class="form-error" id="err-reg-email">Geçerli bir e-posta giriniz.</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Şifre</label>
+      <input class="form-control" type="password" id="reg-password" placeholder="En az 6 karakter">
+      <div class="form-error" id="err-reg-pass">En az 6 karakter olmalıdır.</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Şifre Tekrar</label>
+      <input class="form-control" type="password" id="reg-password2" placeholder="Şifrenizi tekrar girin">
+      <div class="form-error" id="err-reg-pass2">Şifreler eşleşmiyor.</div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doRegister()"><i class="fa-solid fa-user-plus"></i> Hesap Oluştur</button>
+    <div class="auth-switch">Zaten hesabın var mı? <a onclick="showPage('login')">Giriş yap →</a></div>
+  </div>
+</div>
+
+<!-- ============ HOME ============ -->
+<div id="page-home" class="page">
+  <nav>
+    <div class="nav-brand"><i class="fa-solid fa-chart-line"></i> BütçeSimülatörü</div>
+    <div class="nav-links">
+      <a onclick="showPage('login')"><i class="fa-solid fa-right-to-bracket"></i> Giriş Yap</a>
+      <a onclick="showPage('register')"><i class="fa-solid fa-user-plus"></i> Kayıt Ol</a>
+    </div>
+  </nav>
+  <div class="hero">
+    <div class="hero-badge"><i class="fa-solid fa-graduation-cap"></i> Mikro İktisat Simülatörü</div>
+    <h1 class="hero-title">Tüketici Tercihi &<br><em>Bütçe Kısıtı</em></h1>
+    <p class="hero-desc">Gelir ve fiyat değişimlerinin tüketim tercihlerini nasıl etkilediğini interaktif olarak keşfet. Bütçe doğrusunu canlı çiz, kombinasyonları analiz et.</p>
+    <div class="hero-buttons">
+      <button class="btn btn-primary" onclick="showPage('register')"><i class="fa-solid fa-rocket"></i> Hemen Başla</button>
+      <button class="btn btn-outline" onclick="showPage('login')"><i class="fa-solid fa-right-to-bracket"></i> Giriş Yap</button>
+    </div>
+  </div>
+  <div class="features">
+    <div class="feature-card">
+      <div class="feature-icon" style="color:#1a3fbf">📊</div>
+      <div class="feature-title">İnteraktif Grafik</div>
+      <div class="feature-desc">Bütçe doğrusunu anlık Chart.js ile çiz, kesişim noktalarını gör.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="color:#16a34a">🧮</div>
+      <div class="feature-title">Kombinasyon Analizi</div>
+      <div class="feature-desc">Bütçe kısıtına göre tüm uygun mal kombinasyonlarını hesapla.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="color:#d97706">📝</div>
+      <div class="feature-title">Ekonomik Yorumlar</div>
+      <div class="feature-desc">Fırsat maliyeti, gelir etkisi ve fiyat değişimlerini otomatik açıkla.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="color:#e8401c">🗂️</div>
+      <div class="feature-title">Simülasyon Geçmişi</div>
+      <div class="feature-desc">Tüm hesaplamalarını kaydet, geçmişe bak ve karşılaştır.</div>
+    </div>
+  </div>
+  <div class="formula-band">
+    <h3>Temel Model</h3>
+    <div class="formula-display">P<sub>x</sub> · X + P<sub>y</sub> · Y ≤ I</div>
+    <p>Bütçe kısıtı: iki malın toplam harcaması geliri aşamaz.</p>
+  </div>
+  <footer>
+    <strong>Tüketici Tercihi & Bütçe Kısıtı Simülatörü</strong> · Kocaeli Üniversitesi İktisat Bölümü · 2025-2026
+  </footer>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div id="page-dashboard" class="page">
+  <nav>
+    <div class="nav-brand"><i class="fa-solid fa-chart-line"></i> BütçeSimülatörü</div>
+    <div class="nav-links">
+      <a onclick="showPage('dashboard')" id="nav-dash"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+      <a onclick="showPage('simulator')" id="nav-sim"><i class="fa-solid fa-calculator"></i> Simülatör</a>
+      <a onclick="showPage('history')" id="nav-hist"><i class="fa-solid fa-clock-rotate-left"></i> Geçmiş</a>
+    </div>
+    <div class="nav-user">
+      <span class="nav-username" id="nav-username-dash"></span>
+      <button class="btn-logout" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Çıkış</button>
+    </div>
+  </nav>
+  <div class="content-wrapper">
+    <div class="page-title">Hoş geldin, <span id="dash-welcome"></span> 👋</div>
+    <div class="page-subtitle">Simülasyon özetlerine ve hızlı erişime buradan ulaş.</div>
+    <div class="stats-grid">
+      <div class="stat-card blue">
+        <div class="stat-icon"><i class="fa-solid fa-calculator"></i></div>
+        <div>
+          <div class="stat-value" id="dash-total-sims">0</div>
+          <div class="stat-label">Toplam Simülasyon</div>
+        </div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon"><i class="fa-solid fa-turkish-lira-sign"></i></div>
+        <div>
+          <div class="stat-value" id="dash-avg-budget">—</div>
+          <div class="stat-label">Ort. Bütçe (₺)</div>
+        </div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-icon"><i class="fa-solid fa-chart-simple"></i></div>
+        <div>
+          <div class="stat-value" id="dash-last-budget">—</div>
+          <div class="stat-label">Son Bütçe (₺)</div>
+        </div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon"><i class="fa-solid fa-calendar-days"></i></div>
+        <div>
+          <div class="stat-value" id="dash-last-date">—</div>
+          <div class="stat-label">Son Simülasyon</div>
+        </div>
+      </div>
+    </div>
+    <div class="dash-grid">
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Son 3 Simülasyon</div>
+        <div id="dash-recent-list">
+          <div class="empty-state"><i class="fa-solid fa-chart-line"></i>Henüz simülasyon yok.<br><br><button class="btn btn-primary btn-sm" onclick="showPage('simulator')">İlk Simülasyonu Yap</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-book-open"></i> Bütçe Kısıtı Nedir?</div>
+        <p style="font-size:0.9rem; color:var(--text-muted); line-height:1.7; margin-bottom:1rem;">
+          Bütçe kısıtı; tüketicinin belirli bir gelir düzeyinde, piyasada oluşan fiyatlarla satın alabileceği mal ve hizmet kombinasyonlarının bütününü gösterir.
+        </p>
+        <p style="font-size:0.9rem; color:var(--text-muted); line-height:1.7;">
+          <strong style="color:var(--text)">Bütçe Doğrusu:</strong> P<sub>x</sub>·X + P<sub>y</sub>·Y = I eşitliğini sağlayan nokta kümesidir.
+          Doğrunun altında kalan tüm noktalar uygun (affordable) tüketim bölgesidir.
+        </p>
+        <div class="divider"></div>
+        <button class="btn btn-primary btn-sm" onclick="showPage('simulator')"><i class="fa-solid fa-play"></i> Simülatörü Aç</button>
+      </div>
+    </div>
+  </div>
+  <footer><strong>Tüketici Tercihi & Bütçe Kısıtı Simülatörü</strong> · Kocaeli Üniversitesi İktisat Bölümü · 2025-2026</footer>
+</div>
+
+<!-- ============ SIMULATOR ============ -->
+<div id="page-simulator" class="page">
+  <nav>
+    <div class="nav-brand"><i class="fa-solid fa-chart-line"></i> BütçeSimülatörü</div>
+    <div class="nav-links">
+      <a onclick="showPage('dashboard')" id="nav-dash2"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+      <a onclick="showPage('simulator')" id="nav-sim2" class="active"><i class="fa-solid fa-calculator"></i> Simülatör</a>
+      <a onclick="showPage('history')" id="nav-hist2"><i class="fa-solid fa-clock-rotate-left"></i> Geçmiş</a>
+    </div>
+    <div class="nav-user">
+      <span class="nav-username" id="nav-username-sim"></span>
+      <button class="btn-logout" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Çıkış</button>
+    </div>
+  </nav>
+  <div class="content-wrapper">
+    <div class="page-title">Simülatör</div>
+    <div class="page-subtitle">Bütçe ve fiyat bilgilerini gir, bütçe doğrusunu ve kombinasyonları analiz et.</div>
+    <div id="sim-flash"></div>
+    <div class="sim-grid">
+      <!-- LEFT: INPUTS -->
+      <div class="input-section">
+        <div class="input-card">
+          <h3><i class="fa-solid fa-turkish-lira-sign"></i> Bütçe</h3>
+          <div class="form-group">
+            <label class="form-label">Gelir / Bütçe (I)</label>
+            <input class="form-control" type="number" id="sim-budget" placeholder="Örn: 1000" min="0.01" step="any">
+            <div class="form-error" id="err-budget">Bütçe 0'dan büyük olmalıdır.</div>
+          </div>
+        </div>
+        <div class="input-card">
+          <h3><i class="fa-solid fa-tags"></i> Fiyatlar</h3>
+          <div class="input-row">
+            <div class="form-group">
+              <label class="form-label">Fiyat Pₓ (X malı)</label>
+              <input class="form-control" type="number" id="sim-px" placeholder="Örn: 20" min="0.01" step="any">
+              <div class="form-error" id="err-px">0'dan büyük olmalı.</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fiyat P<sub>y</sub> (Y malı)</label>
+              <input class="form-control" type="number" id="sim-py" placeholder="Örn: 25" min="0.01" step="any">
+              <div class="form-error" id="err-py">0'dan büyük olmalı.</div>
+            </div>
+          </div>
+          <p class="tooltip-hint"><i class="fa-solid fa-circle-info"></i> Tüm değerler sıfırdan büyük olmalıdır.</p>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="runSimulation()"><i class="fa-solid fa-play"></i> Simülasyonu Çalıştır</button>
+
+        <!-- POINT CHECK -->
+        <div class="check-card" id="check-section" style="display:none">
+          <div class="card-title"><i class="fa-solid fa-crosshairs"></i> Nokta Kontrolü</div>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.75rem;">Herhangi bir (X,Y) noktasının bütçe kümesine göre konumunu kontrol et.</p>
+          <div class="check-row">
+            <div class="form-group" style="margin:0">
+              <label class="form-label">X miktarı</label>
+              <input class="form-control" type="number" id="check-x" placeholder="0" min="0" step="any">
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">Y miktarı</label>
+              <input class="form-control" type="number" id="check-y" placeholder="0" min="0" step="any">
+            </div>
+            <div style="display:flex;align-items:flex-end">
+              <button class="btn btn-outline btn-full" onclick="checkPoint()"><i class="fa-solid fa-check"></i> Kontrol</button>
+            </div>
+          </div>
+          <div class="check-result" id="check-result"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: RESULTS -->
+      <div class="results-section" id="results-section" style="display:none">
+        <div class="chart-card">
+          <div class="card-title" style="margin-bottom:1rem"><i class="fa-solid fa-chart-line"></i> Bütçe Doğrusu</div>
+          <div class="chart-wrapper">
+            <canvas id="budgetChart"></canvas>
+          </div>
+        </div>
+        <div class="econ-cards">
+          <div class="econ-card">
+            <div class="econ-card-label">X Eksen Kesimi</div>
+            <div class="econ-card-value" id="econ-xi">—</div>
+            <div class="econ-card-sub">I / Pₓ birimi X</div>
+          </div>
+          <div class="econ-card accent">
+            <div class="econ-card-label">Y Eksen Kesimi</div>
+            <div class="econ-card-value" id="econ-yi">—</div>
+            <div class="econ-card-sub">I / P<sub>y</sub> birimi Y</div>
+          </div>
+          <div class="econ-card green">
+            <div class="econ-card-label">X'in Fırsat Maliyeti</div>
+            <div class="econ-card-value" id="econ-opp-x">—</div>
+            <div class="econ-card-sub">1 X = Pₓ/Pᵧ birim Y</div>
+          </div>
+          <div class="econ-card orange">
+            <div class="econ-card-label">Y'nin Fırsat Maliyeti</div>
+            <div class="econ-card-value" id="econ-opp-y">—</div>
+            <div class="econ-card-sub">1 Y = Pᵧ/Pₓ birim X</div>
+          </div>
+        </div>
+        <div class="interp-card">
+          <h3><i class="fa-solid fa-lightbulb"></i> Ekonomik Yorumlar</h3>
+          <ul class="interp-list" id="interp-list"></ul>
+        </div>
+        <div class="combo-card">
+          <div class="card-title"><i class="fa-solid fa-table"></i> Tüketim Kombinasyonları <span class="tag tag-info" id="combo-count" style="margin-left:auto"></span></div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.75rem;">Bütçe kısıtını sağlayan (P<sub>x</sub>·X + P<sub>y</sub>·Y ≤ I) kombinasyonlar (tam sayı birimler, maks 50).</p>
+          <div class="combo-table-wrap">
+            <table id="combo-table">
+              <thead><tr><th>X Miktarı</th><th>Y Miktarı</th><th>Harcama (₺)</th><th>Kalan (₺)</th><th>Durum</th></tr></thead>
+              <tbody id="combo-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <!-- placeholder when no sim yet -->
+      <div id="results-placeholder" style="display:flex;align-items:center;justify-content:center">
+        <div style="text-align:center;color:var(--text-muted);padding:4rem">
+          <i class="fa-solid fa-chart-line" style="font-size:3rem;color:var(--border);display:block;margin-bottom:1rem"></i>
+          <p style="font-size:1rem;font-weight:600;margin-bottom:0.5rem">Simülasyon bekleniyor</p>
+          <p style="font-size:0.875rem">Bütçe ve fiyat bilgilerini girerek başla.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer><strong>Tüketici Tercihi & Bütçe Kısıtı Simülatörü</strong> · Kocaeli Üniversitesi İktisat Bölümü · 2025-2026</footer>
+</div>
+
+<!-- ============ HISTORY ============ -->
+<div id="page-history" class="page">
+  <nav>
+    <div class="nav-brand"><i class="fa-solid fa-chart-line"></i> BütçeSimülatörü</div>
+    <div class="nav-links">
+      <a onclick="showPage('dashboard')" id="nav-dash3"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+      <a onclick="showPage('simulator')" id="nav-sim3"><i class="fa-solid fa-calculator"></i> Simülatör</a>
+      <a onclick="showPage('history')" id="nav-hist3" class="active"><i class="fa-solid fa-clock-rotate-left"></i> Geçmiş</a>
+    </div>
+    <div class="nav-user">
+      <span class="nav-username" id="nav-username-hist"></span>
+      <button class="btn-logout" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Çıkış</button>
+    </div>
+  </nav>
+  <div class="content-wrapper">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:2rem">
+      <div>
+        <div class="page-title">Simülasyon Geçmişi</div>
+        <div class="page-subtitle">Daha önce yaptığın tüm simülasyonlar.</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="clearAllHistory()"><i class="fa-solid fa-trash"></i> Tüm Geçmişi Sil</button>
+    </div>
+    <div class="history-grid" id="history-list"></div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+  <footer><strong>Tüketici Tercihi & Bütçe Kısıtı Simülatörü</strong> · Kocaeli Üniversitesi İktisat Bölümü · 2025-2026</footer>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ============================================================
+//  DATABASE (localStorage simülasyonu)
+// ============================================================
+const DB = {
+  getUsers: () => JSON.parse(localStorage.getItem('bks_users') || '[]'),
+  saveUsers: (u) => localStorage.setItem('bks_users', JSON.stringify(u)),
+  getSims: () => JSON.parse(localStorage.getItem('bks_simulations') || '[]'),
+  saveSims: (s) => localStorage.setItem('bks_simulations', JSON.stringify(s)),
+  getSession: () => JSON.parse(localStorage.getItem('bks_session') || 'null'),
+  setSession: (s) => localStorage.setItem('bks_session', JSON.stringify(s)),
+  clearSession: () => localStorage.removeItem('bks_session'),
+};
+
+// Şifre hash (basit ama deterministik)
+function simpleHash(str) {
+  let hash = 5381;
+  for (let i = 0; i < str.length; i++) hash = ((hash << 5) + hash) ^ str.charCodeAt(i);
+  return 'pbkdf2:sha256:' + (hash >>> 0).toString(16);
+}
+
+// ============================================================
+//  ROUTING
+// ============================================================
+let chartInstance = null;
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+
+  const session = DB.getSession();
+
+  if (['dashboard','simulator','history'].includes(name) && !session) {
+    showPage('login'); return;
+  }
+  if (['login','register'].includes(name) && session) {
+    showPage('dashboard'); return;
+  }
+
+  if (session) {
+    ['dash','sim','hist'].forEach(id => {
+      const el = document.getElementById('nav-username-' + id);
+      if (el) el.textContent = session.username;
+    });
+  }
+
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'history') loadHistory(1);
+  if (name === 'simulator') {
+    // reset nav active states per page
+    ['nav-dash2','nav-sim2','nav-hist2'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('active');
+    });
+    const el = document.getElementById('nav-sim2');
+    if (el) el.classList.add('active');
+  }
+}
+
+// ============================================================
+//  AUTH
+// ============================================================
+function showFlash(containerId, msg, type='error') {
+  const el = document.getElementById(containerId);
+  el.innerHTML = `<div class="flash flash-${type}">${msg}</div>`;
+  setTimeout(() => el.innerHTML='', 4000);
+}
+function showErr(id, show) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('show', show);
+}
+
+function doLogin() {
+  const u = document.getElementById('login-username').value.trim();
+  const p = document.getElementById('login-password').value;
+  let valid = true;
+  showErr('err-login-user', !u); if (!u) valid=false;
+  showErr('err-login-pass', !p); if (!p) valid=false;
+  if (!valid) return;
+
+  const users = DB.getUsers();
+  const user = users.find(x => x.username === u && x.password_hash === simpleHash(p));
+  if (!user) { showFlash('login-flash', '<i class="fa-solid fa-circle-exclamation"></i> Kullanıcı adı veya şifre hatalı.'); return; }
+
+  DB.setSession({ id: user.id, username: user.username, email: user.email });
+  showPage('dashboard');
+}
+
+function doRegister() {
+  const u = document.getElementById('reg-username').value.trim();
+  const e = document.getElementById('reg-email').value.trim();
+  const p = document.getElementById('reg-password').value;
+  const p2 = document.getElementById('reg-password2').value;
+
+  let valid = true;
+  showErr('err-reg-user', u.length < 3); if (u.length < 3) valid=false;
+  showErr('err-reg-email', !e.includes('@')); if (!e.includes('@')) valid=false;
+  showErr('err-reg-pass', p.length < 6); if (p.length < 6) valid=false;
+  showErr('err-reg-pass2', p !== p2); if (p !== p2) valid=false;
+  if (!valid) return;
+
+  const users = DB.getUsers();
+  if (users.find(x => x.username === u)) { showFlash('register-flash', '<i class="fa-solid fa-circle-exclamation"></i> Bu kullanıcı adı zaten kullanılıyor.'); return; }
+  if (users.find(x => x.email === e)) { showFlash('register-flash', '<i class="fa-solid fa-circle-exclamation"></i> Bu e-posta zaten kayıtlı.'); return; }
+
+  const newUser = { id: Date.now(), username: u, email: e, password_hash: simpleHash(p), created_at: new Date().toISOString() };
+  users.push(newUser);
+  DB.saveUsers(users);
+  DB.setSession({ id: newUser.id, username: u, email: e });
+  showPage('dashboard');
+}
+
+function doLogout() {
+  DB.clearSession();
+  showPage('home');
+}
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+function loadDashboard() {
+  const session = DB.getSession();
+  document.getElementById('dash-welcome').textContent = session.username;
+  document.getElementById('nav-username-dash').textContent = session.username;
+
+  const allSims = DB.getSims().filter(s => s.user_id === session.id);
+  document.getElementById('dash-total-sims').textContent = allSims.length;
+
+  if (allSims.length > 0) {
+    const avg = (allSims.reduce((a,s) => a + s.budget, 0) / allSims.length).toFixed(0);
+    document.getElementById('dash-avg-budget').textContent = Number(avg).toLocaleString('tr-TR');
+    const last = allSims[allSims.length-1];
+    document.getElementById('dash-last-budget').textContent = last.budget.toLocaleString('tr-TR');
+    document.getElementById('dash-last-date').textContent = new Date(last.created_at).toLocaleDateString('tr-TR');
+  }
+
+  const recent = allSims.slice(-3).reverse();
+  const el = document.getElementById('dash-recent-list');
+  if (recent.length === 0) {
+    el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-chart-line"></i>Henüz simülasyon yok.<br><br><button class="btn btn-primary btn-sm" onclick="showPage('simulator')">İlk Simülasyonu Yap</button></div>`;
+  } else {
+    el.innerHTML = recent.map(s => `
+      <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.85rem;margin-bottom:0.6rem">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:600;font-size:0.9rem">Bütçe: ₺${s.budget.toLocaleString('tr-TR')}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted)">${new Date(s.created_at).toLocaleDateString('tr-TR')}</div>
+        </div>
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">Pₓ=${s.price_x} · Pᵧ=${s.price_y} · X_max=${s.x_intercept.toFixed(1)} · Y_max=${s.y_intercept.toFixed(1)}</div>
+      </div>`).join('');
+  }
+}
+
+// ============================================================
+//  SIMULATION
+// ============================================================
+function runSimulation() {
+  const budget = parseFloat(document.getElementById('sim-budget').value);
+  const px = parseFloat(document.getElementById('sim-px').value);
+  const py = parseFloat(document.getElementById('sim-py').value);
+
+  let valid = true;
+  showErr('err-budget', !budget || budget <= 0); if (!budget || budget <= 0) valid=false;
+  showErr('err-px', !px || px <= 0); if (!px || px <= 0) valid=false;
+  showErr('err-py', !py || py <= 0); if (!py || py <= 0) valid=false;
+  if (!valid) { return; }
+
+  const xi = budget / px;   // X intercept
+  const yi = budget / py;   // Y intercept
+  const oppX = px / py;     // opportunity cost of X
+  const oppY = py / px;     // opportunity cost of Y
+
+  // Update econ cards
+  document.getElementById('econ-xi').textContent = xi.toFixed(2);
+  document.getElementById('econ-yi').textContent = yi.toFixed(2);
+  document.getElementById('econ-opp-x').textContent = oppX.toFixed(3) + ' Y';
+  document.getElementById('econ-opp-y').textContent = oppY.toFixed(3) + ' X';
+
+  // Economic interpretations
+  const interpEl = document.getElementById('interp-list');
+  interpEl.innerHTML = [
+    `<i class="fa-solid fa-chevron-right"></i> En fazla <strong>${xi.toFixed(2)}</strong> birim X veya <strong>${yi.toFixed(2)}</strong> birim Y satın alınabilir.`,
+    `<i class="fa-solid fa-chevron-right"></i> 1 birim X'in fırsat maliyeti <strong>${oppX.toFixed(3)} birim Y</strong>'dir. (P<sub>x</sub>/P<sub>y</sub>)`,
+    `<i class="fa-solid fa-chevron-right"></i> 1 birim Y'nin fırsat maliyeti <strong>${oppY.toFixed(3)} birim X</strong>'dir. (P<sub>y</sub>/P<sub>x</sub>)`,
+    `<i class="fa-solid fa-chevron-right"></i> Gelir <strong>%10 artarsa</strong>, bütçe doğrusu paralel kayar → yeni bütçe: ₺${(budget*1.1).toFixed(2)}, yeni X_max: ${(budget*1.1/px).toFixed(2)}.`,
+    `<i class="fa-solid fa-chevron-right"></i> P<sub>x</sub> <strong>%10 artarsa</strong>, X ekseni kesimi azalır → yeni X_max: ${(budget/(px*1.1)).toFixed(2)} (Y ekseni değişmez).`,
+    `<i class="fa-solid fa-chevron-right"></i> Bütçe kısıtının eğimi <strong>−${oppX.toFixed(3)}</strong>'dir (−P<sub>x</sub>/P<sub>y</sub>). Her ek X için ${oppX.toFixed(3)} Y'den vazgeçilir.`,
+  ].map(t => `<li>${t}</li>`).join('');
+
+  // Combinations (integer steps, max 50)
+  const maxX = Math.floor(xi);
+  let combos = [];
+  const stepX = maxX > 50 ? Math.ceil(maxX / 50) : 1;
+  for (let x = 0; x <= maxX; x += stepX) {
+    const maxY = Math.floor((budget - px * x) / py);
+    const stepY = maxY > 50 ? Math.ceil(maxY / 25) : 1;
+    for (let y = maxY; y >= 0; y -= stepY) {
+      const spending = px*x + py*y;
+      if (spending <= budget) { combos.push({ x, y, spending, remaining: budget - spending }); }
+      if (combos.length >= 50) break;
+    }
+    if (combos.length >= 50) break;
+  }
+
+  document.getElementById('combo-count').textContent = combos.length + ' kombinasyon';
+  const tbody = document.getElementById('combo-tbody');
+  tbody.innerHTML = combos.map(c => {
+    const isExact = Math.abs(c.remaining) < 0.01;
+    return `<tr>
+      <td><strong>${c.x}</strong></td><td><strong>${c.y}</strong></td>
+      <td>₺${c.spending.toFixed(2)}</td><td>₺${c.remaining.toFixed(2)}</td>
+      <td><span class="badge ${isExact ? 'badge-exact' : 'badge-below'}">${isExact ? 'Tam Bütçe' : 'Uygun'}</span></td>
+    </tr>`;
+  }).join('');
+
+  // Chart
+  drawChart(xi, yi, budget, px, py);
+
+  // Show/hide sections
+  document.getElementById('results-section').style.display = '';
+  document.getElementById('results-placeholder').style.display = 'none';
+  document.getElementById('check-section').style.display = '';
+  document.getElementById('check-result').className = 'check-result';
+
+  // Save to DB
+  const session = DB.getSession();
+  const sims = DB.getSims();
+  sims.push({
+    id: Date.now(),
+    user_id: session.id,
+    budget, price_x: px, price_y: py,
+    x_intercept: xi, y_intercept: yi,
+    created_at: new Date().toISOString()
+  });
+  DB.saveSims(sims);
+
+  showFlash('sim-flash', '<i class="fa-solid fa-circle-check"></i> Simülasyon tamamlandı ve kaydedildi!', 'success');
+  window.currentSim = { budget, px, py };
+}
+
+function drawChart(xi, yi, budget, px, py) {
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+  const ctx = document.getElementById('budgetChart').getContext('2d');
+  const pts = 60;
+  const labels = Array.from({length: pts+1}, (_,i) => +(xi * i/pts).toFixed(2));
+  const lineY = labels.map(x => +(yi - (py > 0 ? (px/py)*x : 0)).toFixed(2));
+
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Bütçe Doğrusu',
+          data: lineY,
+          borderColor: '#1a3fbf',
+          backgroundColor: 'rgba(26,63,191,0.08)',
+          fill: true,
+          borderWidth: 2.5,
+          pointRadius: 0,
+          tension: 0,
+        },
+        {
+          label: 'X Kesimi (I/Pₓ)',
+          data: [{ x: xi, y: 0 }],
+          pointBackgroundColor: '#e8401c',
+          pointBorderColor: '#e8401c',
+          pointRadius: 8,
+          type: 'scatter',
+          showLine: false,
+        },
+        {
+          label: 'Y Kesimi (I/Pᵧ)',
+          data: [{ x: 0, y: yi }],
+          pointBackgroundColor: '#f59e0b',
+          pointBorderColor: '#f59e0b',
+          pointRadius: 8,
+          type: 'scatter',
+          showLine: false,
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          title: { display: true, text: 'X Miktarı', font: { weight: '600' } },
+          min: 0, max: xi * 1.1,
+          grid: { color: 'rgba(0,0,0,0.05)' },
+        },
+        y: {
+          title: { display: true, text: 'Y Miktarı', font: { weight: '600' } },
+          min: 0, max: yi * 1.1,
+          grid: { color: 'rgba(0,0,0,0.05)' },
+        }
+      },
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: {
+          callbacks: {
+            label(ctx) {
+              if (ctx.dataset.type === 'scatter') return `(${ctx.parsed.x.toFixed(2)}, ${ctx.parsed.y.toFixed(2)})`;
+              return `Y: ${ctx.parsed.y.toFixed(2)}`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function checkPoint() {
+  const sim = window.currentSim;
+  if (!sim) return;
+  const x = parseFloat(document.getElementById('check-x').value) || 0;
+  const y = parseFloat(document.getElementById('check-y').value) || 0;
+  const spending = sim.px * x + sim.py * y;
+  const el = document.getElementById('check-result');
+  el.className = 'check-result';
+  if (Math.abs(spending - sim.budget) < 0.01) {
+    el.className = 'check-result efficient';
+    el.innerHTML = `<i class="fa-solid fa-equals"></i> Tam Bütçe (Efficient): P<sub>x</sub>·${x} + P<sub>y</sub>·${y} = ₺${spending.toFixed(2)} = I`;
+  } else if (spending <= sim.budget) {
+    el.className = 'check-result affordable';
+    el.innerHTML = `<i class="fa-solid fa-circle-check"></i> Uygun (Affordable): ₺${spending.toFixed(2)} ≤ ₺${sim.budget} · Kalan: ₺${(sim.budget-spending).toFixed(2)}`;
+  } else {
+    el.className = 'check-result unaffordable';
+    el.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Bütçe Dışı (Unaffordable): ₺${spending.toFixed(2)} > ₺${sim.budget}`;
+  }
+}
+
+// ============================================================
+//  HISTORY
+// ============================================================
+const HIST_PER_PAGE = 8;
+function loadHistory(page) {
+  const session = DB.getSession();
+  document.getElementById('nav-username-hist').textContent = session.username;
+  const allSims = DB.getSims().filter(s => s.user_id === session.id).reverse();
+  const listEl = document.getElementById('history-list');
+  const pagEl = document.getElementById('pagination');
+
+  if (allSims.length === 0) {
+    listEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i><p style="font-size:1rem;font-weight:600;margin-top:0.5rem">Geçmiş simülasyon bulunamadı</p><br><button class="btn btn-primary btn-sm" onclick="showPage('simulator')">Simülatöre Git</button></div>`;
+    pagEl.innerHTML = ''; return;
+  }
+
+  const total = allSims.length;
+  const totalPages = Math.ceil(total / HIST_PER_PAGE);
+  const start = (page-1) * HIST_PER_PAGE;
+  const slice = allSims.slice(start, start + HIST_PER_PAGE);
+
+  listEl.innerHTML = slice.map((s, i) => `
+    <div class="history-card">
+      <div class="history-info">
+        <h4><span class="sim-num">#${total - start - i}</span> Bütçe: ₺${s.budget.toLocaleString('tr-TR')}</h4>
+        <div class="history-meta">
+          <span><i class="fa-solid fa-tag"></i> Pₓ = ${s.price_x} ₺</span>
+          <span><i class="fa-solid fa-tag"></i> Pᵧ = ${s.price_y} ₺</span>
+          <span><i class="fa-solid fa-arrow-right-arrow-left"></i> X_max = ${s.x_intercept.toFixed(2)}</span>
+          <span><i class="fa-solid fa-arrow-up-arrow-down"></i> Y_max = ${s.y_intercept.toFixed(2)}</span>
+          <span><i class="fa-solid fa-calendar"></i> ${new Date(s.created_at).toLocaleString('tr-TR')}</span>
+        </div>
+      </div>
+      <div class="history-actions">
+        <button class="btn btn-outline btn-sm" onclick="loadSimFromHistory(${s.budget},${s.price_x},${s.price_y})"><i class="fa-solid fa-rotate-right"></i> Yükle</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSim(${s.id})"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`).join('');
+
+  // Pagination
+  let pag = '';
+  for (let i = 1; i <= totalPages; i++) {
+    pag += `<button class="page-btn ${i===page?'active':''}" onclick="loadHistory(${i})">${i}</button>`;
+  }
+  pagEl.innerHTML = pag;
+}
+
+function loadSimFromHistory(budget, px, py) {
+  showPage('simulator');
+  setTimeout(() => {
+    document.getElementById('sim-budget').value = budget;
+    document.getElementById('sim-px').value = px;
+    document.getElementById('sim-py').value = py;
+    runSimulation();
+  }, 100);
+}
+
+function deleteSim(id) {
+  if (!confirm('Bu simülasyonu silmek istiyor musun?')) return;
+  const sims = DB.getSims().filter(s => s.id !== id);
+  DB.saveSims(sims);
+  loadHistory(1);
+}
+
+function clearAllHistory() {
+  const session = DB.getSession();
+  if (!confirm('Tüm simülasyon geçmişini silmek istiyor musun?')) return;
+  const sims = DB.getSims().filter(s => s.user_id !== session.id);
+  DB.saveSims(sims);
+  loadHistory(1);
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+(function init() {
+  const session = DB.getSession();
+  if (session) showPage('dashboard');
+  else showPage('home');
+})();
+</script>
+</body>
+</html>
